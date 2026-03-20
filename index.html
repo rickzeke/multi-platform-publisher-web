@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多平台发布工具 | 一键分发到微信、抖音、小红书</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-hover: #8B5CF6;
+            --bg-dark: #1E1E2E;
+            --bg-card: #27273A;
+            --bg-input: #1A1A28;
+            --accent: #22D3EE;
+            --text: #E2E8F0;
+            --text-muted: #94A3B8;
+            --border: #3F3F5A;
+            --success: #10B981;
+            --wechat: #07C160;
+            --xiaohongshu: #FE2C55;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .header {
+            padding: 20px 32px;
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.15) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 12px; }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-text {
+            font-size: 20px; font-weight: 700;
+            background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+
+        .draft-status { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+
+        .draft-status .dot { width: 6px; height: 6px; background: var(--success); border-radius: 50%; }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            padding: 24px 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .main { grid-template-columns: 1fr; padding: 16px; }
+            .header { padding: 16px; }
+        }
+
+        .card { background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border); }
+
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+
+        .card-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+
+        .card-title .icon { font-size: 20px; }
+
+        .form-group { margin-bottom: 20px; }
+
+        .form-label { display: block; font-size: 14px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+
+        .form-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: var(--text);
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+
+        .form-input::placeholder { color: var(--text-muted); }
+
+        textarea.form-input { min-height: 180px; resize: vertical; line-height: 1.7; }
+
+        .input-footer { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+        .tags-container { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+        .tag-preset {
+            padding: 8px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tag-preset:hover { border-color: var(--primary); color: var(--text); }
+
+        .tag-preset.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+            border-color: transparent;
+            color: white;
+        }
+
+        .tag-custom { display: flex; gap: 8px; }
+
+        .tag-custom input { flex: 1; }
+
+        .selected-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+        .selected-tag {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px;
+            background: rgba(34, 211, 238, 0.15);
+            border: 1px solid var(--accent);
+            border-radius: 16px;
+            font-size: 13px;
+            color: var(--accent);
+        }
+
+        .selected-tag .remove { cursor: pointer; opacity: 0.7; }
+
+        .selected-tag .remove:hover { opacity: 1; }
+
+        .cover-upload {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--bg-input);
+            position: relative;
+        }
+
+        .cover-upload:hover { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
+
+        .cover-upload.has-image { padding: 0; border-style: solid; }
+
+        .cover-upload-content { pointer-events: none; }
+
+        .cover-upload .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+
+        .cover-upload p { color: var(--text-muted); font-size: 14px; }
+
+        .cover-upload .hint { font-size: 12px; margin-top: 8px; opacity: 0.7; }
+
+        .cover-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; }
+
+        .cover-remove {
+            position: absolute; top: 8px; right: 8px;
+            width: 28px; height: 28px;
+            background: rgba(0, 0, 0, 0.6);
+            border: none; border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px; font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover { transform: scale(1.02); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4); }
+
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+
+        .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+
+        .btn-ghost { background: transparent; color: var(--text-muted); padding: 8px 12px; }
+
+        .btn-ghost:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+
+        .ai-button { position: relative; overflow: hidden; }
+
+        .ai-button.processing::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+        .preview-panel { position: sticky; top: 24px; }
+
+        .platform-tabs {
+            display: flex; gap: 8px;
+            margin-bottom: 20px;
+            background: var(--bg-input);
+            padding: 6px;
+            border-radius: 12px;
+        }
+
+        .platform-tab {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 14px; font-weight: 500;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            font-family: inherit;
+        }
+
+        .platform-tab:hover { color: var(--text); }
+
+        .platform-tab.active { background: var(--bg-card); color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
+
+        .platform-tab .icon { font-size: 18px; }
+
+        .platform-tab.wechat.active { color: var(--wechat); }
+        .platform-tab.xiaohongshu.active { color: var(--xiaohongshu); }
+
+        .preview-content { min-height: 400px; }
+
+        .preview-card { display: none; animation: fadeIn 0.3s ease; }
+
+        .preview-card.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .wechat-preview { background: #fff; border-radius: 8px; padding: 24px; color: #333; }
+
+        .wechat-preview .cover { width: 100%; height: 180px; object-fit: cover; border-radius: 4px; margin-bottom: 16px; }
+
+        .wechat-preview .title { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 20px; line-height: 1.4; }
+
+        .wechat-preview .content { font-size: 16px; line-height: 1.8; white-space: pre-wrap; }
+
+        .wechat-preview .tags { margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .wechat-preview .tag { color: #576b95; font-size: 14px; }
+
+        .wechat-preview .footer { margin-top: 24px; text-align: center; color: #999; font-size: 14px; }
+
+        .douyin-preview {
+            background: #000;
+            border-radius: 12px;
+            padding: 24px;
+            color: #fff;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .douyin-preview .cover { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 20px; }
+
+        .douyin-preview .title { font-size: 20px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+        .douyin-preview .content { font-size: 15px; line-height: 1.8; white-space: pre-wrap; flex: 1; }
+
+        .douyin-preview .script-label { display: inline-block; padding: 4px 12px; background: rgba(255,255,255,0.15); border-radius: 4px; font-size: 12px; margin-bottom: 12px; }
+
+        .douyin-preview .tags { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .douyin-preview .tag { color: var(--accent); font-size: 14px; }
+
+        .douyin-preview .cta { margin-top: 24px; padding: 16px; background: rgba(255,255,255,0.1); border-radius: 8px; text-align: center; font-size: 14px; }
+
+        .xiaohongshu-preview { background: #FEFCFB; border-radius: 12px; padding: 20px; color: #333; }
+
+        .xiaohongshu-preview .user-info { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+
+        .xiaohongshu-preview .avatar { width: 44px; height: 44px; background: linear-gradient(135deg, var(--xiaohongshu), #ff6b8a); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; }
+
+        .xiaohongshu-preview .username { font-size: 15px; font-weight: 600; }
+
+        .xiaohongshu-preview .cover { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 16px; }
+
+        .xiaohongshu-preview .title { font-size: 18px; font-weight: 700; margin-bottom: 12px; line-height: 1.4; }
+
+        .xiaohongshu-preview .content { font-size: 15px; line-height: 1.8; white-space: pre-wrap; }
+
+        .xiaohongshu-preview .tags { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .xiaohongshu-preview .tag { color: var(--xiaohongshu); font-size: 13px; background: rgba(254, 44, 85, 0.1); padding: 4px 10px; border-radius: 12px; }
+
+        .copy-btn { width: 100%; margin-top: 20px; justify-content: center; }
+
+        .copy-btn.copied { background: var(--success); }
+
+        .toast {
+            position: fixed;
+            bottom: 32px; left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            display: flex; align-items: center; gap: 10px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        .toast .icon { color: var(--success); }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+
+        .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+
+        @media (max-width: 768px) {
+            .preview-panel { position: static; }
+            .platform-tabs { position: sticky; top: 0; z-index: 10; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">📤</div>
+            <span class="logo-text">多平台发布工具</span>
+        </div>
+        <div class="header-actions">
+            <div class="draft-status" id="draftStatus">
+                <span class="dot"></span>
+                <span>已保存</span>
+            </div>
+            <button class="btn btn-ghost" onclick="clearDraft()">清空草稿</button>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="input-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="icon">✍️</span> 内容输入</h2>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">标题</label>
+                    <input type="text" class="form-input" id="titleInput" placeholder="输入你的标题..." maxlength="100">
+                    <div class="input-footer">
+                        <span id="titleCount">0/100</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">正文内容</label>
+                    <textarea class="form-input" id="contentInput" placeholder="在这里输入你的内容..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">标签</label>
+                    <div class="tags-container">
+                        <button class="tag-preset" data-tag="创业">#创业</button>
+                        <button class="tag-preset" data-tag="职场">#职场</button>
+                        <button class="tag-preset" data-tag="生活">#生活</button>
+                        <button class="tag-preset" data-tag="美食">#美食</button>
+                        <button class="tag-preset" data-tag="旅行">#旅行</button>
+                        <button class="tag-preset" data-tag="科技">#科技</button>
+                        <button class="tag-preset" data-tag="情感">#情感</button>
+                    </div>
+                    <div class="tag-custom">
+                        <input type="text" class="form-input" id="customTag" placeholder="添加自定义标签...">
+                        <button class="btn btn-secondary" onclick="addCustomTag()">添加</button>
+                    </div>
+                    <div class="selected-tags" id="selectedTags"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">封面图</label>
+                    <div class="cover-upload" id="coverUpload" onclick="document.getElementById('coverInput').click()">
+                        <div class="cover-upload-content">
+                            <div class="icon">🖼️</div>
+                            <p>点击或拖拽上传封面图</p>
+                            <p class="hint">支持 PNG、JPG 格式</p>
+                        </div>
+                    </div>
+                    <input type="file" id="coverInput" accept="image/*" style="display: none" onchange="handleCoverUpload(event)">
+                </div>
+
+                <button class="btn btn-primary ai-button" id="aiButton" onclick="optimizeContent()" style="width: 100%; justify-content: center; margin-top: 8px;">
+                    <span>✨</span> AI智能润色
+                </button>
+            </div>
+        </div>
+
+        <div class="preview-section">
+            <div class="card preview-panel">
+                <div class="card-header">
+                    <h2 class="card-title"><span class="icon">👁️</span> 平台预览</h2>
+                </div>
+
+                <div class="platform-tabs">
+                    <button class="platform-tab wechat active" onclick="switchPlatform('wechat')">
+                        <span class="icon">💬</span> 微信
+                    </button>
+                    <button class="platform-tab douyin" onclick="switchPlatform('douyin')">
+                        <span class="icon">🎵</span> 抖音
+                    </button>
+                    <button class="platform-tab xiaohongshu" onclick="switchPlatform('xiaohongshu')">
+                        <span class="icon">📕</span> 小红书
+                    </button>
+                </div>
+
+                <div class="preview-content" id="previewContent">
+                    <div class="empty-state" id="emptyState">
+                        <div class="icon">📝</div>
+                        <p>输入内容开始创作</p>
+                    </div>
+
+                    <div class="preview-card" id="wechatPreview">
+                        <div class="wechat-preview">
+                            <img class="cover" id="wechatCover" src="" alt="封面" style="display: none;">
+                            <h1 class="title" id="wechatTitle">标题</h1>
+                            <div class="content" id="wechatContent">正文内容...</div>
+                            <div class="tags" id="wechatTags"></div>
+                            <div class="footer">阅读原文</div>
+                        </div>
+                        <button class="btn btn-primary copy-btn" onclick="copyForPlatform('wechat')">
+                            <span>📋</span> 复制微信格式
+                        </button>
+                    </div>
+
+                    <div class="preview-card" id="douyinPreview">
+                        <div class="douyin-preview">
+                            <img class="cover" id="douyinCover" src="" alt="封面" style="display: none;">
+                            <div class="script-label">📜 脚本/文案</div>
+                            <h1 class="title" id="douyinTitle">标题</h1>
+                            <div class="content" id="douyinContent">正文内容...</div>
+                            <div class="tags" id="douyinTags"></div>
+                            <div class="cta">👍 点赞 + 关注，获取更多干货</div>
+                        </div>
+                        <button class="btn btn-primary copy-btn" onclick="copyForPlatform('douyin')">
+                            <span>📋</span> 复制抖音格式
+                        </button>
+                    </div>
+
+                    <div class="preview-card" id="xiaohongshuPreview">
+                        <div class="xiaohongshu-preview">
+                            <div class="user-info">
+                                <div class="avatar">我</div>
+                                <div class="username">创作者</div>
+                            </div>
+                            <img class="cover" id="xiaohongshuCover" src="" alt="封面" style="display: none;">
+                            <h1 class="title" id="xiaohongshuTitle">标题</h1>
+                            <div class="content" id="xiaohongshuContent">正文内容...</div>
+                            <div class="tags" id="xiaohongshuTags"></div>
+                        </div>
+                        <button class="btn btn-primary copy-btn" onclick="copyForPlatform('xiaohongshu')">
+                            <span>📋</span> 复制小红书格式
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">
+        <span class="icon">✓</span>
+        <span id="toastMessage">已复制到剪贴板</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'multi_platform_publisher_draft';
+        
+        let state = {
+            title: '',
+            content: '',
+            tags: [],
+            coverImage: '',
+            lastSaved: null
+        };
+
+        let currentPlatform = 'wechat';
+        let saveTimeout = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDraft();
+            setupEventListeners();
+            updatePreview();
+        });
+
+        function setupEventListeners() {
+            const titleInput = document.getElementById('titleInput');
+            titleInput.addEventListener('input', (e) => {
+                state.title = e.target.value;
+                document.getElementById('titleCount').textContent = e.target.value.length + '/100';
+                debounceSave();
+                updatePreview();
+            });
+
+            const contentInput = document.getElementById('contentInput');
+            contentInput.addEventListener('input', (e) => {
+                state.content = e.target.value;
+                debounceSave();
+                updatePreview();
+            });
+
+            document.querySelectorAll('.tag-preset').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tag = btn.dataset.tag;
+                    toggleTag(tag);
+                    btn.classList.toggle('active');
+                });
+            });
+
+            const customTagInput = document.getElementById('customTag');
+            customTagInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addCustomTag();
+            });
+
+            const coverUpload = document.getElementById('coverUpload');
+            coverUpload.addEventListener('dragover', (e) => { e.preventDefault(); coverUpload.style.borderColor = 'var(--primary)'; });
+            coverUpload.addEventListener('dragleave', () => { coverUpload.style.borderColor = ''; });
+            coverUpload.addEventListener('drop', (e) => {
+                e.preventDefault();
+                coverUpload.style.borderColor = '';
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) handleCoverFile(file);
+            });
+        }
+
+        function toggleTag(tag) {
+            const index = state.tags.indexOf(tag);
+            if (index > -1) state.tags.splice(index, 1);
+            else state.tags.push(tag);
+            renderSelectedTags();
+            debounceSave();
+            updatePreview();
+        }
+
+        function addCustomTag() {
+            const input = document.getElementById('customTag');
+            const tag = input.value.trim();
+            if (tag && !state.tags.includes(tag)) {
+                state.tags.push(tag);
+                renderSelectedTags();
+                document.querySelectorAll('.tag-preset').forEach(btn => {
+                    btn.classList.toggle('active', state.tags.includes(btn.dataset.tag));
+                });
+                debounceSave();
+                updatePreview();
+            }
+            input.value = '';
+        }
+
+        function removeTag(tag) {
+            state.tags = state.tags.filter(t => t !== tag);
+            renderSelectedTags();
+            document.querySelectorAll('.tag-preset').forEach(btn => {
+                btn.classList.toggle('active', state.tags.includes(btn.dataset.tag));
+            });
+            debounceSave();
+            updatePreview();
+        }
+
+        function renderSelectedTags() {
+            const container = document.getElementById('selectedTags');
+            container.innerHTML = state.tags.map(tag => 
+                '<span class="selected-tag">#' + tag + '<span class="remove" onclick="removeTag(\'' + tag + '\')">×</span></span>'
+            ).join('');
+        }
+
+        function handleCoverUpload(event) {
+            const file = event.target.files[0];
+            if (file) handleCoverFile(file);
+        }
+
+        function handleCoverFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                state.coverImage = e.target.result;
+                renderCoverPreview();
+                debounceSave();
+                updatePreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderCoverPreview() {
+            const upload = document.getElementById('coverUpload');
+            if (state.coverImage) {
+                upload.classList.add('has-image');
+                upload.innerHTML = '<div class="cover-upload-area"><img class="cover-preview" src="' + state.coverImage + '" alt="封面预览"><button class="cover-remove" onclick="event.stopPropagation(); removeCover();">×</button></div>';
+            } else {
+                upload.classList.remove('has-image');
+                upload.innerHTML = '<div class="cover-upload-content"><div class="icon">🖼️</div><p>点击或拖拽上传封面图</p><p class="hint">支持 PNG、JPG 格式</p></div>';
+            }
+        }
+
+        function removeCover() {
+            state.coverImage = '';
+            renderCoverPreview();
+            debounceSave();
+            updatePreview();
+        }
+
+        function optimizeContent() {
+            if (!state.title && !state.content) {
+                showToast('请先输入内容');
+                return;
+            }
+
+            const btn = document.getElementById('aiButton');
+            btn.classList.add('processing');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> AI润色中...';
+
+            setTimeout(() => {
+                const emojiMap = ['✨', '💡', '🚀', '📈', '🎯', '💪', '🌟', '🔥'];
+                const randomEmoji = emojiMap[Math.floor(Math.random() * emojiMap.length)];
+                
+                if (state.title) {
+                    state.title = randomEmoji + ' ' + state.title + ' ' + randomEmoji;
+                    document.getElementById('titleInput').value = state.title;
+                    document.getElementById('titleCount').textContent = state.title.length + '/100';
+                }
+
+                if (state.content) {
+                    const contentEmojis = ['👉', '💭', '⚡', '📌', '✅'];
+                    const randomContentEmoji = contentEmojis[Math.floor(Math.random() * contentEmojis.length)];
+                    let optimizedContent = state.content.replace(/\n/g, '\n\n').replace(/。/g, '。✨ ').replace(/！/g, '！🔥 ');
+                    state.content = randomContentEmoji + ' ' + optimizedContent;
+                    document.getElementById('contentInput').value = state.content;
+                }
+
+                if (state.tags.length === 0) {
+                    state.tags = ['干货', '分享', '必看'];
+                    renderSelectedTags();
+                }
+
+                btn.classList.remove('processing');
+                btn.disabled = false;
+                btn.innerHTML = '<span>✨</span> AI智能润色';
+                
+                debounceSave();
+                updatePreview();
+                showToast('AI润色完成！');
+            }, 1500);
+        }
+
+        function switchPlatform(platform) {
+            currentPlatform = platform;
+            document.querySelectorAll('.platform-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelector('.platform-tab.' + platform).classList.add('active');
+            document.querySelectorAll('.preview-card').forEach(card => card.classList.remove('active'));
+            document.getElementById(platform + 'Preview').classList.add('active');
+        }
+
+        function updatePreview() {
+            const hasContent = state.title || state.content;
+            const emptyState = document.getElementById('emptyState');
+            
+            if (hasContent) {
+                emptyState.style.display = 'none';
+                document.getElementById('wechatPreview').classList.add('active');
+            } else {
+                emptyState.style.display = 'block';
+            }
+
+            ['wechat', 'douyin', 'xiaohongshu'].forEach(platform => {
+                document.getElementById(platform + 'Title').textContent = state.title || '标题';
+                document.getElementById(platform + 'Content').textContent = state.content || '正文内容...';
+                document.getElementById(platform + 'Tags').innerHTML = state.tags.map(t => '<span class="tag">#' + t + '</span>').join('');
+                const coverEl = document.getElementById(platform + 'Cover');
+                if (state.coverImage) { coverEl.src = state.coverImage; coverEl.style.display = 'block'; }
+                else { coverEl.style.display = 'none'; }
+            });
+
+            if (hasContent) switchPlatform(currentPlatform);
+        }
+
+        function copyForPlatform(platform) {
+            let text = '';
+            switch (platform) {
+                case 'wechat':
+                    text = state.title + '\n\n' + state.content + '\n\n' + state.tags.map(t => '#' + t).join(' ');
+                    break;
+                case 'douyin':
+                    text = '【' + state.title + '】\n\n' + state.content + '\n\n' + state.tags.map(t => '#' + t).join(' ') + '\n\n👍 点赞 + 关注，获取更多干货';
+                    break;
+                case 'xiaohongshu':
+                    text = state.title + '\n\n' + state.content + '\n\n' + state.tags.map(t => '#' + t).join(' ');
+                    break;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target.closest('.copy-btn');
+                const originalHTML = btn.innerHTML;
+                btn.classList.add('copied');
+                btn.innerHTML = '<span>✓</span> 已复制!';
+                showToast('已复制到剪贴板');
+                setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = originalHTML; }, 2000);
+            });
+        }
+
+        function debounceSave() {
+            if (saveTimeout) clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(saveDraft, 300);
+        }
+
+        function saveDraft() {
+            state.lastSaved = new Date().toISOString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateDraftStatus(true);
+        }
+
+        function loadDraft() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                    
+                    document.getElementById('titleInput').value = state.title || '';
+                    document.getElementById('titleCount').textContent = (state.title || '').length + '/100';
+                    document.getElementById('contentInput').value = state.content || '';
+                    
+                    renderSelectedTags();
+                    document.querySelectorAll('.tag-preset').forEach(btn => {
+                        btn.classList.toggle('active', state.tags.includes(btn.dataset.tag));
+                    });
+                    
+                    renderCoverPreview();
+                    updateDraftStatus(true);
+                } catch (e) { console.error('Load draft error:', e); }
+            }
+        }
+
+        function clearDraft() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = { title: '', content: '', tags: [], coverImage: '', lastSaved: null };
+            document.getElementById('titleInput').value = '';
+            document.getElementById('titleCount').textContent = '0/100';
+            document.getElementById('contentInput').value = '';
+            document.getElementById('customTag').value = '';
+            document.querySelectorAll('.tag-preset').forEach(btn => btn.classList.remove('active'));
+            renderSelectedTags();
+            renderCoverPreview();
+            updatePreview();
+            showToast('草稿已清空');
+        }
+
+        function updateDraftStatus(saved) {
+            const status = document.getElementById('draftStatus');
+            if (saved) {
+                status.innerHTML = '<span class="dot"></span><span>已保存</span>';
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
